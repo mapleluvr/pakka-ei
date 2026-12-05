@@ -7,7 +7,7 @@ Pakka's environment infrastructure：面向 Agent 运行时的轻量级个人执
 - 从 `docs/OVERVIEW.md` 进入，读取相关 `docs/state/` 与当前工作材料。采用 Alphaworld-SWE 和 state-evo 的工作方式。
 - `docs/state/` 直接声明已采用的产品预期，按产品关系组织；形成过程、取舍与历史结果放 `docs/changes/`。
 - 外部调查及候选设计放 `docs/.temp/investigations/`，区分源码事实、实际运行结果与候选建议；经采用的结论进入对应预期与变更记录。
-- `docs/.temp/` 保存本地计划、调查、外部源码副本和原始日志，默认忽略。已跟踪入口可说明本地材料的位置，不把调查升格为正式规格。
+- `docs/.temp/` 保存当前计划与调查，默认忽略；收尾时迁出待决条件并淘汰过程输出。外部 checkout、依赖与构建产物使用独立临时位置，完成后回收；固定验证按既定身份保留。
 - 初始化或调查不等于采用候选架构。预期只纳入明确需求与已采用设计。
 
 ## 实现与安全
