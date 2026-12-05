@@ -1,37 +1,11 @@
-# 文档总览
+# Pakka environment infrastructure
 
-pakka-ei 为 Agent 运行时提供独立的 environment infrastructure，以宿主授权、执行能力和资源生命周期连接具体环境与使用方。
+独立的环境能力与资源生命周期服务。当前产品见 [product](state/product.md)、[MXC 文件契约](state/mxc-files.md)；使用见 [README](../README.md)、[文件指南](guides/MXC-FILES.md)，复跑见[开发指南](guides/DEVELOPMENT.md)。
 
-## 按用途阅读
+文件组件已完成，当前没有新增实施计划。后续候选包括命令及后代进程收尾、持久 owner 管理、跨根 hardlink 授权模型，以及 Pakka 初始化取消、缓存环境健康和恢复时取得失败路径；这些均未由文件组件验收证明。采用边界与固定结果见[形成记录](changes/2026-11-05-persistent-files.md)及其 verification；本机候选细节接续 `.temp/active-plan.md`。
 
-| 需要了解                                | 入口                                                                                                                                    |
-| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| 项目定位、运行条件和可直接运行的示例    | [README](../README.md)                                                                                                                  |
-| 已采用的产品职责和集成关系              | [产品预期](state/product.md)                                                                                                            |
-| 文件 owner 的能力、输入、身份与失败契约 | [MXC 文件服务](state/mxc-files.md)                                                                                                      |
-| 如何取得、使用、关闭及接入 Pakka        | [使用指南](guides/MXC-FILES.md)                                                                                                         |
-| 如何安装、测试、测量和检查实际归档      | [开发指南](guides/DEVELOPMENT.md)                                                                                                       |
-| 文件复用的采用依据和固定结果            | [常驻文件服务记录](changes/2026-11-05-persistent-files.md)                                                                              |
-| 定位调整和仓库来路                      | [environment infrastructure 调整](changes/2026-11-05-environment-infrastructure.md)、[初始化](changes/2026-11-04-initialize-project.md) |
-| 对外文档的组织与发布准备                | [文档整理记录](changes/2026-11-05-public-repository.md)                                                                                 |
-
-## 当前工作与后续设计
-
-文件组件已有可安装源码、公开类型、使用指南与固定回归记录。仓库发布工作按[文档整理记录](changes/2026-11-05-public-repository.md)衔接。
-
-完整环境的下一轮设计需要解决以下问题，尚未作为现有文件组件的 API：
-
-- **命令执行**：每次命令的独立进程、输出通道和后代进程取消/退出确认。
-- **owner 管理**：持久登记目标与槽位，区分正常关闭与未知结果，明确重新取得和人工裁定的条件。
-- **授权模型**：处理跨根硬链接及可变共享目录的对象别名边界，不能以直接路径拒绝代替对象隔离证明。
-- **Pakka 接缝**：初始化取消、缓存环境的存续健康，以及恢复到待执行工具时的环境取得失败路径。
-
-上述工作以[文件服务契约](state/mxc-files.md)和[使用指南](guides/MXC-FILES.md)为已有条件，进一步方案须经过具体试验和采用。文件组件的验证范围见[固定记录](verification/persistent-files-2026-11-05-final/README.md)。
-
-## 文档分工
-
-- `docs/state/` 独立描述已采用的当前对象与契约。
-- `docs/guides/` 说明操作、判据和排错条件。
-- `docs/changes/` 保存要求、取舍和调整的形成过程。
-- `docs/verification/` 保存带版本与范围的结果快照，按记录的身份核对。
-- `docs/.temp/` 是本地忽略的计划、调查与试验区；公开使用路径及后续问题不以它作为唯一依据。
+```yaml
+验证底座: npm test；CLI 身份由源码与锁文件固定，性能按 npm run benchmark 单独核验
+压缩键与活前提判据: 产品与文件服务两份 state；保留硬链接、失败收尾、上游接缝与实测限制
+临时区退场边界: 迁出待决条件后直删调查、源码副本和过程输出；固定 verification 原样保留
+```

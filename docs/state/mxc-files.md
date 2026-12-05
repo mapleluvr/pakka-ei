@@ -2,7 +2,7 @@
 
 ## 执行域与公开接口
 
-`createMxcFileLease(options)` 取得一个冻结的 `MxcFileLease`。它拥有专用文件 worker，使用 Windows x64、Node 24+ 和固定身份的 `@microsoft/mxc-sdk@1.0.1` CLI，以 stdin/stdout 承载文件请求。
+`createMxcFileLease(options)` 取得一个冻结的 `MxcFileLease`。它拥有专用文件 worker，使用 Windows x64、[包清单](../../package.json)规定的 Node 版本与 MXC SDK，CLI 字节身份由 [lease](../../src/mxc/lease.mjs)核验，以 stdin/stdout 承载文件请求。
 
 同一 owner 的操作复用进程及真实文件句柄，内容按调用读取。工作目录和权限在取得时固定；不同 owner 使用独立进程和资源表。公开类型见 [`src/index.d.ts`](../../src/index.d.ts)。
 

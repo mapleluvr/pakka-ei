@@ -18,7 +18,7 @@ New-Item -ItemType Directory -Force ../ei-artifacts | Out-Null
 npm pack --ignore-scripts --pack-destination ../ei-artifacts
 
 # 然后在使用方项目中安装上述命令生成的 .tgz
-npm install --ignore-scripts C:/artifacts/pakka-ei-0.1.0-dev.0.tgz
+npm install --ignore-scripts <实际-EI-归档绝对路径.tgz>
 ```
 
 最后一行的路径应替换为实际归档绝对路径。包名和版本以 `package.json` 为准。包内含源码、公开类型和手册；完整测试与原始验证记录位于源码仓库。
