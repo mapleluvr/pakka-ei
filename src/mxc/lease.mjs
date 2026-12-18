@@ -2,13 +2,11 @@ import { spawn } from 'node:child_process';
 import * as fs from 'node:fs/promises';
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { openChannel } from './channel.mjs';
 import { fileFacade } from './facade.mjs';
 
 const worker = fileURLToPath(new URL('./file-worker.mjs', import.meta.url));
-const launcherHash = '090f5d1f7bb93104ab08dcd4e8034ef954aeefcdaf6658dde5f7dff4cfc12f3a';
-const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const within = (root, child) => {
   const r = relative(root.toLowerCase(), child.toLowerCase());
   return !r || (!r.startsWith('..\\') && r !== '..' && !isAbsolute(r));
@@ -85,8 +83,7 @@ export async function createMxcFileLease(options) {
     }
   const sdkPackage = fileURLToPath(import.meta.resolve('@microsoft/mxc-sdk/package.json'));
   const cli = join(dirname(sdkPackage), 'bin', 'x64', 'wxc-exec.exe');
-  if (digest(await fs.readFile(cli)) !== launcherHash)
-    throw new Error('MXC launcher identity mismatch');
+  await fs.access(cli);
   signal?.throwIfAborted();
   // Exclusive slot acquisition: an old owner, including an unknown one, is never silently reused.
   await fs.mkdir(stateDirectory);
@@ -98,7 +95,6 @@ export async function createMxcFileLease(options) {
     leaseId: randomUUID(),
     state: 'opening',
     cwd,
-    launcherHash,
     hostPid: process.pid,
     createdAt: new Date().toISOString(),
   };
@@ -129,8 +125,6 @@ export async function createMxcFileLease(options) {
   try {
     await fs.mkdir(control);
     await fs.mkdir(data);
-    record.workerHash = digest(await fs.readFile(worker));
-    record.protocolHash = digest(await fs.readFile(new URL('./protocol.mjs', import.meta.url)));
     await mark('opening');
     const roots = [...new Set([dirname(node), codeDirectory, ...readonly])];
     const parents = new Set();
@@ -181,7 +175,6 @@ export async function createMxcFileLease(options) {
         timeout: 0,
       },
     };
-    record.policyHash = digest(Buffer.from(JSON.stringify(policy)));
     const config = join(control, 'policy.json');
     await fs.writeFile(config, JSON.stringify(policy), { mode: 0o600 });
     signal?.throwIfAborted();

@@ -56,10 +56,6 @@ export interface FileLeaseStatus {
   readonly leaseId: string;
   readonly cwd: string;
   readonly state: 'opening' | 'ready' | 'draining' | 'closed' | 'unknown';
-  readonly launcherHash: string;
-  readonly workerHash: string;
-  readonly protocolHash: string;
-  readonly policyHash: string;
   readonly hostPid: number;
   readonly launcherPid: number;
   readonly workerPid: number;
