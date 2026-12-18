@@ -2,7 +2,7 @@ import * as fs from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
-import { encode, frames, VERSION, ok, failure, isBase64 } from './protocol.mjs';
+import { encode, frames, VERSION, ok, failure } from './protocol.mjs';
 
 const [dataDirectory, nonce] = process.argv.slice(2);
 const handles = new Map(),
@@ -32,7 +32,7 @@ function integer(value) {
 }
 function bytes(value) {
   if (typeof value === 'string') return value;
-  if (!isBase64(value?.base64)) throw invalid('Invalid base64');
+  if (typeof value?.base64 !== 'string') throw invalid('Invalid base64');
   return Buffer.from(value.base64, 'base64');
 }
 function info(p, stat) {

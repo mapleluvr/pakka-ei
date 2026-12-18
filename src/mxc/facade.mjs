@@ -1,6 +1,6 @@
-import { failure, freeze, ok, isBase64 } from './protocol.mjs';
+import { failure, ok } from './protocol.mjs';
 const CHUNK = 4 * 1024 * 1024;
-const rejected = (code, message) => freeze(failure(code, message));
+const rejected = (code, message) => failure(code, message);
 const validRange = (offset, length) =>
   Number.isSafeInteger(offset) &&
   offset >= 0 &&
@@ -9,7 +9,7 @@ const validRange = (offset, length) =>
   Number.isSafeInteger(offset + length);
 function contentBytes(content) {
   if (typeof content === 'string') return Buffer.from(content);
-  if (isBase64(content?.base64)) return Buffer.from(content.base64, 'base64');
+  if (typeof content?.base64 === 'string') return Buffer.from(content.base64, 'base64');
   return undefined;
 }
 
@@ -47,7 +47,7 @@ export function fileFacade(channel, cwd, release, metadata) {
       received += part.length;
       if (part.length < size) break;
     }
-    return freeze(ok({ base64: Buffer.concat(parts, received).toString('base64') }));
+    return ok({ base64: Buffer.concat(parts, received).toString('base64') });
   }
   async function readFile(path, text, signal) {
     const initial = await channel.request('fileReadStart', [path], signal);
@@ -59,9 +59,9 @@ export function fileFacade(channel, cwd, release, metadata) {
       const closed = await channel.request('readerClose', [initial.value.handle]);
       if (!closed.ok) return closed;
     }
-    return freeze(
-      result.ok && text ? ok(Buffer.from(result.value.base64, 'base64').toString('utf8')) : result,
-    );
+    return result.ok && text
+      ? ok(Buffer.from(result.value.base64, 'base64').toString('utf8'))
+      : result;
   }
   async function writeFile(method, path, content, signal) {
     const buffer = contentBytes(content);
@@ -88,11 +88,10 @@ export function fileFacade(channel, cwd, release, metadata) {
   const lease = {
     id: 'node:local',
     cwd,
-    status: () =>
-      freeze({
-        ...metadata(),
-        state: !accepting && channel.state === 'ready' ? 'draining' : channel.state,
-      }),
+    status: () => ({
+      ...metadata(),
+      state: !accepting && channel.state === 'ready' ? 'draining' : channel.state,
+    }),
     cleanup() {
       if (closing) return closing;
       accepting = false;
@@ -125,25 +124,23 @@ export function fileFacade(channel, cwd, release, metadata) {
           );
           return promise;
         }
-        return freeze(
-          ok({
-            info: (signal) => call(() => channel.request('readerInfo', [id], signal)),
-            read: (offset, length, signal) => call(() => range(id, offset, length, signal)),
-            scanLines: (settings, signal) =>
-              call(() => channel.request('readerScan', [id, settings], signal)),
-            close() {
-              if (closed) return closed;
-              if (closing) return (closed = closing.then(() => {}));
-              closed = admit(async () => {
-                await Promise.allSettled([...reads]);
-                return channel.request('readerClose', [id]);
-              }).then((result) => {
-                if (!result.ok) throw new Error(result.error.message);
-              });
-              return closed;
-            },
-          }),
-        );
+        return ok({
+          info: (signal) => call(() => channel.request('readerInfo', [id], signal)),
+          read: (offset, length, signal) => call(() => range(id, offset, length, signal)),
+          scanLines: (settings, signal) =>
+            call(() => channel.request('readerScan', [id, settings], signal)),
+          close() {
+            if (closed) return closed;
+            if (closing) return (closed = closing.then(() => {}));
+            closed = admit(async () => {
+              await Promise.allSettled([...reads]);
+              return channel.request('readerClose', [id]);
+            }).then((result) => {
+              if (!result.ok) throw new Error(result.error.message);
+            });
+            return closed;
+          },
+        });
       }),
   };
   const arities = {

@@ -3,33 +3,6 @@ export const VERSION = 1;
 export const MAX_FRAME = 64 * 1024 * 1024;
 export const ok = (value) => ({ ok: true, value });
 export const failure = (code, message) => ({ ok: false, error: { code, message } });
-export function isBase64(value) {
-  if (typeof value !== 'string' || value.length % 4 !== 0) return false;
-  let end = value.length;
-  if (end && value.charCodeAt(end - 1) === 61) end--;
-  if (end && value.charCodeAt(end - 1) === 61) end--;
-  for (let i = 0; i < end; i++) {
-    const c = value.charCodeAt(i);
-    if (
-      !(
-        (c >= 65 && c <= 90) ||
-        (c >= 97 && c <= 122) ||
-        (c >= 48 && c <= 57) ||
-        c === 43 ||
-        c === 47
-      )
-    )
-      return false;
-  }
-  return true;
-}
-export function freeze(value) {
-  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
-    for (const child of Object.values(value)) freeze(child);
-    Object.freeze(value);
-  }
-  return value;
-}
 export function frames(consume, maxBytes = MAX_FRAME) {
   let parts = [],
     length = 0;

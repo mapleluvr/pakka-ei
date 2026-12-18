@@ -1,4 +1,4 @@
-import { encode, frames, VERSION, failure, freeze, isBase64 } from './protocol.mjs';
+import { encode, frames, VERSION, failure } from './protocol.mjs';
 
 const codes = new Set([
   'aborted',
@@ -32,7 +32,7 @@ function validValue(method, value) {
         : typeof value.handle === 'string' && Number.isSafeInteger(value.size) && value.size >= 0)
     );
   if (method === 'exists') return typeof value === 'boolean';
-  if (['readBinaryFile', 'readerRead'].includes(method)) return isBase64(value?.base64);
+  if (['readBinaryFile', 'readerRead'].includes(method)) return typeof value?.base64 === 'string';
   if (['fileInfo', 'readerInfo'].includes(method))
     return (
       value &&
@@ -82,8 +82,7 @@ export function openChannel(
     rejectReady = reject;
   });
   ready.catch(() => {});
-  const unknownResult = () =>
-    freeze(failure('unknown', terminal?.message ?? 'File service unavailable'));
+  const unknownResult = () => failure('unknown', terminal?.message ?? 'File service unavailable');
   function poison(error) {
     if (terminal) return;
     terminal = error instanceof Error ? error : new Error(String(error));
@@ -114,7 +113,7 @@ export function openChannel(
         throw new Error('Invalid file service handshake');
       phase = 'ready';
       clearTimeout(startupTimer);
-      resolveReady(freeze({ pid: message.pid }));
+      resolveReady({ pid: message.pid });
       return;
     }
     if (message?.v !== VERSION || message.id !== pending?.id || !pending)
@@ -132,7 +131,7 @@ export function openChannel(
       poison(new Error(result.error.message));
       return;
     }
-    pending.settle(freeze(result.ok ? { ok: true, value: result.value } : result));
+    pending.settle(result.ok ? { ok: true, value: result.value } : result);
   });
   child.stdout.on('data', (chunk) => {
     if (!terminal)
@@ -167,14 +166,14 @@ export function openChannel(
   function dispatch(method, args, signal) {
     if (terminal) return Promise.resolve(unknownResult());
     if (signal?.aborted)
-      return Promise.resolve(freeze(failure('aborted', 'Operation cancelled before dispatch')));
+      return Promise.resolve(failure('aborted', 'Operation cancelled before dispatch'));
     const id = ++sequence;
     let frame;
     try {
       frame = encode({ v: VERSION, id, method, args });
     } catch {
       return Promise.resolve(
-        freeze(failure('not_supported', 'Request exceeds the file protocol limit')),
+        failure('not_supported', 'Request exceeds the file protocol limit'),
       );
     }
     return new Promise((resolve) => {
@@ -213,9 +212,7 @@ export function openChannel(
     request(method, args, signal) {
       if (terminal) return Promise.resolve(unknownResult());
       if (phase !== 'ready')
-        return Promise.resolve(
-          freeze(failure('invalid', 'File owner is not accepting operations')),
-        );
+        return Promise.resolve(failure('invalid', 'File owner is not accepting operations'));
       // Serialize admission without caching file data or coalescing operations.
       const result = queue.then(() => dispatch(method, args, signal));
       queue = result.then(() => {}, poison);
